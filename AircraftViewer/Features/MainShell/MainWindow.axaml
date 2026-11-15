@@ -28,11 +28,25 @@
                 <TextBlock Text="Aircraft Viewer"
                            FontSize="{StaticResource FontSizeHeader2}"
                            FontWeight="SemiBold" />
-                <TextBlock Text="1.0"
+                <TextBlock Text="1.0.1"
                            FontSize="{StaticResource FontSizeCaption}"
                            Foreground="{StaticResource GrayedTextBrush}" />
             </StackPanel>
         </Border>
+        <Border Background="{StaticResource BackgroundBlurBrush}"
+                CornerRadius="8"
+                Padding="12, 14"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Margin="24 112">
+            <StackPanel>
+                <TextBlock Text="Double click to display aircraft in the region!"
+                           FontSize="{StaticResource FontSizeCaption}"
+                           FontWeight="Regular" />
+            </StackPanel>
+        </Border>
+        
+            
 
         <!-- Overlay: flight info card, bottom-right — placeholder until FlightInfoView exists -->
         <flightInfo:FlightInfoView DataContext="{Binding FlightInfo}"

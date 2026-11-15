@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,13 +11,12 @@ public sealed class OpenSkyApiClient
     private const string StatesUrl = "https://opensky-network.org/api/states/all";
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(90);
 
-    // Temporary fixed bounding box (Western Europe) to limit poll size and
-    // keep aircraft-layer rebuilds fast. TODO: replace with the map's live
-    // viewport bounds once dynamic bbox-following is built.
-    private const double LaMin = 35.0;
-    private const double LaMax = 60.0;
-    private const double LoMin = -10.0;
-    private const double LoMax = 20.0;
+    // Startup view: Hamburg, at the same radius a double-click fetches.
+    private const double HomeLatitude = 53.5511;
+    private const double HomeLongitude = 9.9937;
+    private const double HomeRadiusKm = 200;
+
+    private Bounds _bounds = ForRadius(HomeLatitude, HomeLongitude, HomeRadiusKm);
 
     private readonly HttpClient _http;
     private readonly OpenSkyAuthService _auth;
@@ -38,7 +38,31 @@ public sealed class OpenSkyApiClient
             return;
 
         _cts = new CancellationTokenSource();
-        _loopTask = Task.Run(() => PollLoopAsync(_cts.Token));
+        var bounds = _bounds;
+        _loopTask = Task.Run(() => PollLoopAsync(bounds, _cts.Token));
+    }
+
+    /// <summary>
+    /// Fetches (and keeps polling) everything within <paramref name="radiusKm"/>
+    /// of the given point, starting immediately.
+    /// </summary>
+    public void SetRadius(double latitude, double longitude, double radiusKm)
+    {
+        _bounds = ForRadius(latitude, longitude, radiusKm);
+
+        // Restart so the new area is fetched now instead of after the current interval.
+        Stop();
+        Start();
+    }
+
+    private static Bounds ForRadius(double latitude, double longitude, double radiusKm)
+    {
+        const double kmPerDegree = 111.32;
+        var deltaLat = radiusKm / kmPerDegree;
+        var deltaLon = Math.Min(radiusKm / (kmPerDegree * Math.Cos(latitude * Math.PI / 180)), 180.0);
+
+        return new Bounds(latitude - deltaLat, longitude - deltaLon,
+                          latitude + deltaLat, longitude + deltaLon);
     }
 
     public void Stop()
@@ -48,9 +72,11 @@ public sealed class OpenSkyApiClient
         _loopTask = null;
     }
 
-    private async Task PollLoopAsync(CancellationToken ct)
+    private async Task PollLoopAsync(Bounds bounds, CancellationToken ct)
     {
-        var requestUrl = $"{StatesUrl}?lamin={LaMin}&lomin={LoMin}&lamax={LaMax}&lomax={LoMax}";
+        // Invariant culture: a German locale would otherwise send "50,5" and get a 400.
+        var requestUrl = string.Create(CultureInfo.InvariantCulture,
+            $"{StatesUrl}?lamin={bounds.LaMin}&lomin={bounds.LoMin}&lamax={bounds.LaMax}&lomax={bounds.LoMax}");
 
         while (!ct.IsCancellationRequested)
         {
@@ -90,4 +116,8 @@ public sealed class OpenSkyApiClient
             }
         }
     }
+
+    // shortcut: OpenSky only takes a bbox, so this is a square around the point —
+    // aircraft in the corners can be up to 41% further away than radiusKm.
+    private readonly record struct Bounds(double LaMin, double LoMin, double LaMax, double LoMax);
 }

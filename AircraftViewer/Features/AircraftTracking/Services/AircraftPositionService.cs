@@ -31,6 +31,10 @@ public sealed class AircraftPositionService
     public void Start() => _apiClient.Start();
     public void Stop() => _apiClient.Stop();
 
+    /// <summary>Switches tracking to everything within radiusKm of the given point.</summary>
+    public void SetRadius(double latitude, double longitude, double radiusKm) =>
+        _apiClient.SetRadius(latitude, longitude, radiusKm);
+
     private void OnStatesReceived(string json)
     {
         var root = JsonNode.Parse(json);

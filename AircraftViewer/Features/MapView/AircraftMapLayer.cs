@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Mapsui;
 using Mapsui.Extensions;
 using Mapsui.Layers;
@@ -10,18 +11,26 @@ using AircraftViewer.Infrastructure.Mapsui;
 
 namespace AircraftViewer.Features.MapView;
 
-/// <summary>
-/// Builds the Mapsui "Aircraft" layer from a snapshot of tracked aircraft.
-/// Icons are resolved per-aircraft via AircraftTypeLookup + AircraftIconProvider
-/// (embedded SVGs) and rotated in place via ImageStyle.SymbolRotation, rather
-/// than selecting from pre-rotated PNG frames.
-/// </summary>
 public static class AircraftMapLayer
 {
-    public static ILayer CreateEmpty() => Build([], typeLookup: null);
+    private static readonly Color DefaultFillColor = Color.FromString("#E8C547");
 
-    public static ILayer Build(IEnumerable<Aircraft> aircraftList, AircraftTypeLookup? typeLookup)
+    private const double MinScale = 0.22;
+    private const double MaxScale = 0.75;
+
+
+    private const double ReferenceResolution = 150.0;
+    private const double ReferenceScale = 0.3;
+
+    public static ILayer CreateEmpty() => Build([], typeLookup: null, selectedIcao: null, resolution: ReferenceResolution);
+
+    public static ILayer Build(
+        IEnumerable<Aircraft> aircraftList,
+        AircraftTypeLookup? typeLookup,
+        string? selectedIcao,
+        double resolution)
     {
+        var scale = ComputeClampedScale(resolution);
         var features = new List<IFeature>();
 
         foreach (var aircraft in aircraftList)
@@ -36,10 +45,19 @@ public static class AircraftMapLayer
             var typeCode = typeLookup?.GetTypeCode(aircraft.Icao);
             var iconPath = AircraftIconProvider.GetIconPath(typeCode);
 
+            var isSelected = selectedIcao is not null && aircraft.Icao == selectedIcao;
+            var fillColor = isSelected
+                ? AltitudeColorMapper.GetMapsuiColor(aircraft.Altitude)
+                : DefaultFillColor;
+
             feature.Styles.Add(new ImageStyle
             {
-                Image = iconPath,
-                SymbolScale = 0.5,
+                Image = new Image
+                {
+                    Source = iconPath,
+                    SvgFillColor = fillColor,
+                },
+                SymbolScale = scale,
                 SymbolRotation = aircraft.Trak,
                 RotateWithMap = true,
             });
@@ -53,5 +71,14 @@ public static class AircraftMapLayer
             Features = features,
             Style = null,
         };
+    }
+
+    private static double ComputeClampedScale(double resolution)
+    {
+        // Scale grows as resolution shrinks (zooming in), shrinks as
+        // resolution grows (zooming out) — inversely proportional,
+        // anchored at ReferenceResolution/ReferenceScale, then clamped.
+        var rawScale = ReferenceScale * (ReferenceResolution / resolution);
+        return Math.Clamp(rawScale, MinScale, MaxScale);
     }
 }

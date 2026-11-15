@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AircraftViewer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8b36bb8343e1c35f6b702a5a870c62945c70ce6c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2886575c0e25c17bf3577d8a57b751a25ee51f8e")]
 [assembly: System.Reflection.AssemblyProductAttribute("AircraftViewer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AircraftViewer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -6,6 +6,7 @@ using AircraftViewer.Features.FlightInfo;
 using AircraftViewer.Features.MapView;
 using AircraftViewer.Infrastructure.AircraftData;
 using AircraftViewer.Infrastructure.OpenSky;
+using AircraftViewer.Infrastructure.Planespotters;
 using AircraftViewer.ViewModels;
 
 namespace AircraftViewer.Features.MainShell;
@@ -32,7 +33,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var typeLookup = AircraftTypeLookup.LoadFromCsv(csvPath);
 
         Map = new MapViewModel(_positionService, typeLookup);
-        FlightInfo = new FlightInfoViewModel();
+        FlightInfo = new FlightInfoViewModel(new PlanespottersPhotoSource(httpClient));
 
         _positionService.Start();
     }

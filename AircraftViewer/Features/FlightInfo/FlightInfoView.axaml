@@ -15,19 +15,27 @@
 
         <StackPanel>
 
-            <!-- Aircraft photo -->
-            <Image Source="avares://AircraftViewer/Assets/Images/Aircraft-plain.jpg"
-                   Height="200"
-                   Stretch="UniformToFill" />
+            <!-- Planespotters terms: the photo links back to its page in one click. -->
+            <Button Padding="0" BorderThickness="0" Background="Transparent"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Click="OnPhotoClick">
+                <Image Source="{Binding Photo}"
+                       Height="200"
+                       Stretch="UniformToFill" />
+            </Button>
 
-            <!-- Stats block -->
+            <TextBlock Text="{Binding PhotoCredit}"
+                       Margin="20,8,20,0"
+                       FontSize="11"
+                       Foreground="{StaticResource GrayedTextBrush}" />
+
             <StackPanel Margin="20,16" Spacing="12">
 
                 <TextBlock Text="{Binding SelectedAircraft.Callsign}"
                            FontSize="{StaticResource FontSizeHeader2}"
                            FontWeight="SemiBold" />
 
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,8,0,0">
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Speed"
                                Foreground="{StaticResource GrayedTextBrush}" />
@@ -43,14 +51,23 @@
                         <Run Text="°" />
                     </TextBlock>
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Latitude"
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Altitude"
                                Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                        <TextBlock>
+                            <Run Text="{Binding SelectedAircraft.Altitude, StringFormat={}{0:0}}" />
+                            <Run Text=" m" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Latitude"
+                               Foreground="{StaticResource GrayedTextBrush}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
                                Text="{Binding SelectedAircraft.Latitude, StringFormat={}{0:0.0000}}" />
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Longitude"
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Longitude"
                                Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="3" Grid.Column="1"
+                    <TextBlock Grid.Row="4" Grid.Column="1"
                                Text="{Binding SelectedAircraft.Longitude, StringFormat={}{0:0.0000}}" />
 
                 </Grid>
@@ -61,4 +78,4 @@
 
     </Border>
 
-</UserControl>  
+</UserControl>

@@ -1,7 +1,6 @@
 ﻿using System;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Coordinate = AircraftViewer.Common.Coordinates;
+
 namespace AircraftViewer.Common;
 
 public static class AircraftSentence
@@ -24,7 +23,7 @@ public static class AircraftSentence
             if (lat is null || lon is null) return null; // on ground / no position
 
             var posTime = DateTimeOffset.FromUnixTimeSeconds(epoch).UtcDateTime;
-            var coord   = new Coordinate(lat.Value, lon.Value);
+            var coord   = new Coordinates(lat.Value, lon.Value);
 
             return new Aircraft(icao, callsign, posTime, coord, speed, alt, track);
         }
