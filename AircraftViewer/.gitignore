@@ -1,8 +1,10 @@
+# Local secrets - never commit
+.env
 credentials.json
 
-AircraftViewer/Assets/AircraftDb/aircraftDatabase.csv
+# Generated / large data
+Assets/AircraftDb/aircraftDatabase.csv
 
-# NET Output
+# .NET Output
 bin/
 obj/
-

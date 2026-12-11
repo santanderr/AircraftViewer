@@ -41,8 +41,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="credentials.json"
+        <!-- Local OpenSky credentials; .env is gitignored, .env.example is the template. -->
+        <None Include=".env"
               CopyToOutputDirectory="PreserveNewest"
-              Condition="Exists('credentials.json')" />
+              Condition="Exists('.env')" />
     </ItemGroup>
 </Project>

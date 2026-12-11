@@ -20,7 +20,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public MainWindowViewModel()
     {
-        var credentialsPath = Path.Combine(AppContext.BaseDirectory, "credentials.json");
+        var credentialsPath = Path.Combine(AppContext.BaseDirectory, ".env");
         var credentials = OpenSkyCredentials.Load(credentialsPath);
 
         var httpClient = new HttpClient();
