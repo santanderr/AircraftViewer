@@ -32,7 +32,8 @@
             <Button Classes="filled" Content="Try again" Command="{Binding RetryCommand}" />
         </StackPanel>
 
-        <ListBox Grid.Row="3" Classes="aircraft"
+        <ListBox x:Name="AircraftListBox" Grid.Row="3" Classes="aircraft"
+                 AutoScrollToSelectedItem="False"
                  ItemsSource="{Binding Rows}"
                  SelectedItem="{Binding SelectedRow}"
                  AutomationProperties.Name="Aircraft">
