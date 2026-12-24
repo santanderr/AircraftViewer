@@ -1,7 +1,9 @@
 ﻿using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Messaging;
 using AircraftViewer.Common.Messages;
+using AircraftViewer.Infrastructure.Mapsui;
 using Mapsui;
+using Mapsui.Extensions;
 using Mapsui.Manipulations;
 using Mapsui.Projections;
 using Mapsui.UI.Avalonia;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,6 +27,9 @@ public sealed class OpenSkyApiClient
 
     public event Action<string>? StatesReceived;
 
+    /// <summary>Raised on the thread pool as each fetch starts, succeeds or fails.</summary>
+    public event Action<FeedStatus>? StatusChanged;
+
     public OpenSkyApiClient(HttpClient http, OpenSkyAuthService auth)
     {
         _http = http;
@@ -40,6 +44,13 @@ public sealed class OpenSkyApiClient
         _cts = new CancellationTokenSource();
         var bounds = _bounds;
         _loopTask = Task.Run(() => PollLoopAsync(bounds, _cts.Token));
+    }
+
+    /// <summary>Fetches the current area again now instead of after the current interval.</summary>
+    public void Refresh()
+    {
+        Stop();
+        Start();
     }
 
     /// <summary>
@@ -82,6 +93,7 @@ public sealed class OpenSkyApiClient
         {
             try
             {
+                StatusChanged?.Invoke(FeedStatus.Loading);
                 Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] [OpenSkyApiClient] Requesting token...");
                 var token = await _auth.GetValidTokenAsync(ct);
 
@@ -96,6 +108,7 @@ public sealed class OpenSkyApiClient
                 Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] [OpenSkyApiClient] Received {json.Length} bytes");
 
                 StatesReceived?.Invoke(json);
+                StatusChanged?.Invoke(FeedStatus.Live(DateTime.Now));
             }
             catch (OperationCanceledException)
             {
@@ -104,6 +117,8 @@ public sealed class OpenSkyApiClient
             catch (Exception ex)
             {
                 Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] [OpenSkyApiClient] ERROR: {ex.GetType().Name}: {ex.Message}");
+                if (!ct.IsCancellationRequested)
+                    StatusChanged?.Invoke(FeedStatus.Failed(Describe(ex)));
             }
 
             try
@@ -116,6 +131,19 @@ public sealed class OpenSkyApiClient
             }
         }
     }
+
+    private static string Describe(Exception ex) => ex switch
+    {
+        OpenSkyCredentialsException =>
+            "Add a valid clientId and clientSecret to the .env file next to the app.",
+        HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } =>
+            "The OpenSky request limit is used up. Try again later.",
+        HttpRequestException { StatusCode: { } code } =>
+            $"OpenSky returned an error ({(int)code}). Retrying every {PollInterval.TotalSeconds:0} seconds.",
+        HttpRequestException =>
+            $"Check the internet connection. Retrying every {PollInterval.TotalSeconds:0} seconds.",
+        _ => $"OpenSky sent an unexpected reply. Retrying every {PollInterval.TotalSeconds:0} seconds.",
+    };
 
     // shortcut: OpenSky only takes a bbox, so this is a square around the point —
     // aircraft in the corners can be up to 41% further away than radiusKm.

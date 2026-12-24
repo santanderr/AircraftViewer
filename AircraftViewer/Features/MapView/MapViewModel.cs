@@ -1,8 +1,14 @@
 ﻿using System;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using Mapsui.Extensions;
+using Mapsui.Projections;
 using AircraftViewer.Common;
+using AircraftViewer.Common.Messages;
 using AircraftViewer.Features.AircraftTracking.Services;
+using AircraftViewer.Features.MainShell;
 using AircraftViewer.Infrastructure.AircraftData;
 using AircraftViewer.Infrastructure.Mapsui;
 using AircraftViewer.ViewModels;
@@ -12,7 +18,7 @@ using Mapsui.Projections;
 
 namespace AircraftViewer.Features.MapView;
 
-public partial class MapViewModel : ViewModelBase
+public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMessage>
 {
     // A double-click loads at least this far around the clicked point. On its own,
     // 200 km stays under OpenSky's 25 sq° tier, i.e. 1 credit per fetch; a larger
@@ -23,6 +29,13 @@ public partial class MapViewModel : ViewModelBase
 
     // Web Mercator ends here, and the map with it.
     private const double MaxLatitude = 85.05;
+
+    private const long AnimationMs = 200;
+
+    // Map area behind the sidebar, the flight card and the top row of buttons.
+    private const double CoveredLeft = 320;
+    private const double CoveredRight = 360;
+    private const double CoveredTop = 72;
 
     private readonly AircraftPositionService _positionService;
     private readonly AircraftTypeLookup _typeLookup;
