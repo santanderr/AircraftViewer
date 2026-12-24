@@ -1,58 +1,77 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:AircraftViewer.Features.MainShell"
         xmlns:mapView="using:AircraftViewer.Features.MapView"
+        xmlns:aircraftList="using:AircraftViewer.Features.AircraftList"
+        xmlns:flightInfo="using:AircraftViewer.Features.FlightInfo"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:flightInfo="clr-namespace:AircraftViewer.Features.FlightInfo"
         mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
         x:Class="AircraftViewer.Features.MainShell.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/avalonia-logo.ico"
         Title="AircraftViewer"
-        Width="1440" Height="1024">
+        Width="1440" Height="1024"
+        MinWidth="640" MinHeight="480">
 
     <Panel>
 
-        <!-- Base layer: the map fills the whole window -->
+        <!-- Content layer: the map fills the whole window, also under the panels. -->
         <mapView:MapView DataContext="{Binding Map}" />
 
-        <!-- Overlay: app title badge, top-left -->
-        <Border Background="{StaticResource BackgroundBlurBrush}"
-                CornerRadius="8"
-                Padding="20,16"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
-                Margin="24">
-            <StackPanel Spacing="2">
-                <TextBlock Text="Aircraft Viewer"
-                           FontSize="{StaticResource FontSizeHeader2}"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="1.0.1"
-                           FontSize="{StaticResource FontSizeCaption}"
-                           Foreground="{StaticResource GrayedTextBrush}" />
-            </StackPanel>
-        </Border>
-        <Border Background="{StaticResource BackgroundBlurBrush}"
-                CornerRadius="8"
-                Padding="12, 14"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
-                Margin="24 112">
-            <StackPanel>
-                <TextBlock Text="Double click to display aircraft in the region!"
-                           FontSize="{StaticResource FontSizeCaption}"
-                           FontWeight="Regular" />
-            </StackPanel>
-        </Border>
-        
-            
+        <!-- Controls layer. Controls stay at the top: the bottom edge of a window is often off screen. -->
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="12">
 
-        <!-- Overlay: flight info card, bottom-right — placeholder until FlightInfoView exists -->
-        <flightInfo:FlightInfoView DataContext="{Binding FlightInfo}"
-                                       HorizontalAlignment="Right"
-                                       VerticalAlignment="Bottom"
-                                       Margin="24" />
+            <Border Classes="panel" Width="280" IsVisible="{Binding IsSidebarOpen}">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto" Margin="16,12,12,12">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="title3" Text="Aircraft Viewer" VerticalAlignment="Center" />
+                            <TextBlock Classes="subheadline" Text="{Binding Version}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleSidebarCommand}"
+                                ToolTip.Tip="Hide sidebar (Ctrl+B)" AutomationProperties.Name="Hide sidebar">
+                            <Path Classes="icon" Data="{StaticResource SidebarIcon}" />
+                        </Button>
+                    </Grid>
+                    <aircraftList:AircraftListView x:Name="AircraftList" Grid.Row="1"
+                                                   DataContext="{Binding AircraftList}" />
+                </Grid>
+            </Border>
+
+            <Border Classes="panel toolbar" IsVisible="{Binding !IsSidebarOpen}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Button Classes="icon" Command="{Binding ToggleSidebarCommand}"
+                        ToolTip.Tip="Show sidebar (Ctrl+B)" AutomationProperties.Name="Show sidebar">
+                    <Path Classes="icon" Data="{StaticResource SidebarIcon}" />
+                </Button>
+            </Border>
+
+            <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Border Classes="panel toolbar">
+                        <Button Classes="plain" Content="Load this area" Command="{Binding Map.LoadThisAreaCommand}"
+                                ToolTip.Tip="Load aircraft around the middle of the map (F5). Double-click the map to load around that point." />
+                    </Border>
+                    <Border Classes="panel toolbar">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="icon" Command="{Binding Map.ZoomOutCommand}"
+                                    ToolTip.Tip="Zoom out (Ctrl+−)" AutomationProperties.Name="Zoom out">
+                                <Path Classes="icon" Data="{StaticResource MinusIcon}" />
+                            </Button>
+                            <Button Classes="icon" Command="{Binding Map.ZoomInCommand}"
+                                    ToolTip.Tip="Zoom in (Ctrl++)" AutomationProperties.Name="Zoom in">
+                                <Path Classes="icon" Data="{StaticResource PlusIcon}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- The bottom margin keeps the OpenStreetMap credit in the map's corner uncovered. -->
+                <flightInfo:FlightInfoView Grid.Row="1" DataContext="{Binding FlightInfo}"
+                                           VerticalAlignment="Top" Margin="0,8,0,16" />
+            </Grid>
+        </Grid>
 
     </Panel>
 

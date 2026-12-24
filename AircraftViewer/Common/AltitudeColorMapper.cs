@@ -23,6 +23,16 @@ public static class AltitudeColorMapper
     private const string CruiseHex = "#ED470C";
     private const string HighHex = "#D90707";
 
+    /// <summary>Upper limit (meters) and color of each band, lowest first. The last band is open-ended.</summary>
+    public static readonly (double MaxMeters, IBrush Brush)[] Bands =
+    [
+        (GroundMaxMeters, GetAvaloniaBrush(GroundMaxMeters)),
+        (LowMaxMeters, GetAvaloniaBrush(LowMaxMeters)),
+        (MediumMaxMeters, GetAvaloniaBrush(MediumMaxMeters)),
+        (CruiseMaxMeters, GetAvaloniaBrush(CruiseMaxMeters)),
+        (double.PositiveInfinity, GetAvaloniaBrush(double.PositiveInfinity)),
+    ];
+
     private static string GetHex(double altitudeMeters) => altitudeMeters switch
     {
         <= GroundMaxMeters => GroundHex,

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AircraftViewer.Features.AircraftList"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="280" d:DesignHeight="700"
+             x:Class="AircraftViewer.Features.AircraftList.AircraftListView"
+             x:DataType="vm:AircraftListViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+        <TextBox x:Name="SearchBox" Grid.Row="0" Classes="search"
+                 Margin="12,0"
+                 Text="{Binding SearchText}"
+                 Watermark="Callsign, type or ICAO"
+                 AutomationProperties.Name="Search aircraft"
+                 KeyDown="OnSearchKeyDown" />
+
+        <StackPanel Grid.Row="1" Margin="16,12,16,8" Spacing="6">
+            <TextBlock Classes="subheadline" Text="{Binding StatusText}"
+                       AutomationProperties.LiveSetting="Polite" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Status.IsLoading}"
+                         Height="2" MinHeight="2" MinWidth="0" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Margin="16,0,16,12" Spacing="10" IsVisible="{Binding HasError}">
+            <Grid ColumnDefinitions="Auto,*">
+                <Path Classes="icon" Data="{StaticResource WarningIcon}" Stroke="{StaticResource WarningBrush}"
+                      VerticalAlignment="Top" Margin="0,1,8,0" />
+                <TextBlock Grid.Column="1" Text="{Binding Status.Error}" TextWrapping="Wrap" />
+            </Grid>
+            <Button Classes="filled" Content="Try again" Command="{Binding RetryCommand}" />
+        </StackPanel>
+
+        <ListBox x:Name="AircraftListBox" Grid.Row="3" Classes="aircraft"
+                 AutoScrollToSelectedItem="False"
+                 ItemsSource="{Binding Rows}"
+                 SelectedItem="{Binding SelectedRow}"
+                 AutomationProperties.Name="Aircraft">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="vm:AircraftRow">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:AircraftRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                        <Border Grid.RowSpan="2" Width="4" CornerRadius="2" Margin="0,2,10,2"
+                                Background="{Binding AltitudeColor}" />
+                        <TextBlock Grid.Column="1" Classes="headline" Text="{Binding Name}" />
+                        <TextBlock Grid.Column="2" Classes="numeric" Text="{Binding Altitude}"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="subheadline" Text="{Binding Type}" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="subheadline numeric" Text="{Binding Speed}"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="3" Margin="24,40,24,0" Spacing="4" IsVisible="{Binding IsEmpty}">
+            <TextBlock Classes="headline" Text="{Binding EmptyTitle}" TextWrapping="Wrap" TextAlignment="Center" />
+            <TextBlock Classes="subheadline" Text="{Binding EmptyHint}" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>

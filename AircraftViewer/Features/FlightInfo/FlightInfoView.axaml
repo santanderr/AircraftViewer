@@ -1,81 +1,85 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AircraftViewer.Features.FlightInfo"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="420"
+             mc:Ignorable="d" d:DesignWidth="320" d:DesignHeight="560"
              x:Class="AircraftViewer.Features.FlightInfo.FlightInfoView"
              x:DataType="vm:FlightInfoViewModel">
 
-    <Border IsVisible="{Binding HasSelection}"
-            Background="{StaticResource BackgroundBlurBrush}"
-            CornerRadius="8"
-            Width="380"
-            ClipToBounds="True">
+    <Border Classes="panel" Width="320" IsVisible="{Binding HasSelection}">
+        <ScrollViewer>
+            <StackPanel>
 
-        <StackPanel>
+                <Panel>
+                    <!-- Planespotters terms: the photo links back to its page in one click. -->
+                    <Button Classes="photo" Click="OnPhotoClick"
+                            IsHitTestVisible="{Binding PhotoLink, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Focusable="{Binding PhotoLink, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            AutomationProperties.Name="Open photo on Planespotters.net">
+                        <Image Source="{Binding Photo}" Height="180" Stretch="UniformToFill" />
+                    </Button>
+                    <Button Classes="icon overPhoto" Command="{Binding CloseCommand}"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                            ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                        <Path Classes="icon" Data="{StaticResource CloseIcon}" />
+                    </Button>
+                </Panel>
 
-            <!-- Planespotters terms: the photo links back to its page in one click. -->
-            <Button Padding="0" BorderThickness="0" Background="Transparent"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Click="OnPhotoClick">
-                <Image Source="{Binding Photo}"
-                       Height="200"
-                       Stretch="UniformToFill" />
-            </Button>
+                <StackPanel Margin="16,8,16,16">
 
-            <TextBlock Text="{Binding PhotoCredit}"
-                       Margin="20,8,20,0"
-                       FontSize="11"
-                       Foreground="{StaticResource GrayedTextBrush}" />
+                    <TextBlock Classes="subheadline" Text="{Binding PhotoCredit}" TextWrapping="Wrap" />
 
-            <StackPanel Margin="20,16" Spacing="12">
+                    <TextBlock Classes="title1" Text="{Binding Name}" Margin="0,12,0,0" />
 
-                <TextBlock Text="{Binding SelectedAircraft.Callsign}"
-                           FontSize="{StaticResource FontSizeHeader2}"
-                           FontWeight="SemiBold" />
+                    <TextBlock Classes="subheadline" Margin="0,2,0,0" TextWrapping="Wrap"
+                               IsVisible="{Binding IsOutOfDate}"
+                               Text="Not in the latest update. Showing the last known values." />
 
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,8,0,0">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,16,0,0">
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Speed"
-                               Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
-                        <Run Text="{Binding SelectedAircraft.Speed, StringFormat={}{0:0.0}}" />
-                        <Run Text=" kts" />
-                    </TextBlock>
+                        <vm:AltitudeScale Altitude="{Binding AltitudeMeters}" Margin="0,0,16,0"
+                                          LabelBrush="{StaticResource SecondaryLabelBrush}"
+                                          MarkerBrush="{StaticResource LabelBrush}" />
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Track"
-                               Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
-                        <Run Text="{Binding SelectedAircraft.Trak, StringFormat={}{0:0.0}}" />
-                        <Run Text="°" />
-                    </TextBlock>
+                        <StackPanel Grid.Column="1" Spacing="14">
+                            <StackPanel>
+                                <TextBlock Classes="subheadline" Text="Altitude" />
+                                <TextBlock Classes="title2 numeric" Text="{Binding AltitudeFeetText}" />
+                                <TextBlock Classes="subheadline numeric" Text="{Binding AltitudeMetersText}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Classes="subheadline" Text="Ground speed" />
+                                <TextBlock Classes="title2 numeric" Text="{Binding SpeedKnotsText}" />
+                                <TextBlock Classes="subheadline numeric" Text="{Binding SpeedKmhText}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Classes="subheadline" Text="Track" />
+                                <TextBlock Classes="title2 numeric" Text="{Binding TrackText}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Altitude"
-                               Foreground="{StaticResource GrayedTextBrush}" />
-                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                        <TextBlock>
-                            <Run Text="{Binding SelectedAircraft.Altitude, StringFormat={}{0:0}}" />
-                            <Run Text=" m" />
-                        </TextBlock>
-                    </StackPanel>
+                    <Border Classes="separator" Margin="0,16" />
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Latitude"
-                               Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
-                               Text="{Binding SelectedAircraft.Latitude, StringFormat={}{0:0.0000}}" />
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Classes="secondary" Text="Type" />
+                        <TextBlock Grid.Column="1" Classes="trailing" Text="{Binding Type}" />
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Longitude"
-                               Foreground="{StaticResource GrayedTextBrush}" />
-                    <TextBlock Grid.Row="4" Grid.Column="1"
-                               Text="{Binding SelectedAircraft.Longitude, StringFormat={}{0:0.0000}}" />
+                        <TextBlock Grid.Row="1" Classes="secondary" Text="ICAO address" Margin="0,8,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="trailing" Text="{Binding IcaoAddress}"
+                                   Margin="0,8,0,0" />
 
-                </Grid>
+                        <TextBlock Grid.Row="2" Classes="secondary" Text="Position" Margin="0,8,0,0" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="trailing numeric" Text="{Binding PositionText}"
+                                   Margin="0,8,0,0" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="trailing subheadline numeric"
+                                   Text="{Binding PositionTimeText}" />
+                    </Grid>
 
+                </StackPanel>
             </StackPanel>
-
-        </StackPanel>
-
+        </ScrollViewer>
     </Border>
 
 </UserControl>

@@ -1,0 +1,180 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{StaticResource BackgroundBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource LabelBrush}" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- Text styles: names and sizes follow the macOS scale in Apple's Human Interface Guidelines. -->
+    <Style Selector="TextBlock.title1">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.title2">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.title3">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.headline">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.subheadline">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{StaticResource SecondaryLabelBrush}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{StaticResource SecondaryLabelBrush}" />
+    </Style>
+    <Style Selector="TextBlock.trailing">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <!-- Digits of equal width, so values don't shift sideways when they update. -->
+    <Style Selector="TextBlock.numeric">
+        <Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+
+    <!-- Panels float over the map. The stroke keeps their edge visible on dark and light map areas. -->
+    <Style Selector="Border.panel">
+        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.toolbar">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="Border.separator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{StaticResource SeparatorBrush}" />
+    </Style>
+
+    <Style Selector="Path.icon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stroke" Value="{StaticResource LabelBrush}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button.icon, Button.plain, Button.filled">
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource LabelBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.plain, Button.filled">
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.filled">
+        <Setter Property="Background" Value="{StaticResource SelectionBrush}" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter, Button.plain:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource FillBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource LabelBrush}" />
+    </Style>
+    <Style Selector="Button.icon:pressed /template/ ContentPresenter, Button.plain:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource FillPressedBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource LabelBrush}" />
+    </Style>
+    <Style Selector="Button.filled:pointerover /template/ ContentPresenter, Button.filled:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#0D6EDC" />
+        <Setter Property="Foreground" Value="{StaticResource LabelBrush}" />
+    </Style>
+    <!-- On a photo the button needs its own background to stay visible. -->
+    <Style Selector="Button.overPhoto /template/ ContentPresenter, Button.overPhoto:pointerover /template/ ContentPresenter, Button.overPhoto:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#CC1A1D20" />
+    </Style>
+    <Style Selector="Button.overPhoto">
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Width" Value="30" />
+    </Style>
+    <Style Selector="Button.photo /template/ ContentPresenter, Button.photo:pointerover /template/ ContentPresenter, Button.photo:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.photo">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <!-- Search field -->
+    <Style Selector="TextBox.search">
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="0,6,8,6" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="InnerLeftContent">
+            <Template>
+                <Path Classes="icon" Data="{StaticResource SearchIcon}" Margin="8,0,6,0"
+                      Stroke="{StaticResource SecondaryLabelBrush}" />
+            </Template>
+        </Setter>
+        <Setter Property="InnerRightContent">
+            <Template>
+                <Button Classes="icon" Width="28" MinHeight="28"
+                        IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Command="{Binding $parent[TextBox].Clear}"
+                        AutomationProperties.Name="Clear search">
+                    <Path Classes="icon" Data="{StaticResource CloseIcon}"
+                          Stroke="{StaticResource SecondaryLabelBrush}" />
+                </Button>
+            </Template>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox.search /template/ Border#PART_BorderElement, TextBox.search:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource FillBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource FillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.search /template/ TextBlock#PART_Watermark, TextBox.search:pointerover /template/ TextBlock#PART_Watermark, TextBox.search:focus /template/ TextBlock#PART_Watermark">
+        <Setter Property="Foreground" Value="{StaticResource SecondaryLabelBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- Aircraft list -->
+    <Style Selector="ListBox.aircraft">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8,0,8,8" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.aircraft ListBoxItem">
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ListBox.aircraft ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource FillBrush}" />
+    </Style>
+    <Style Selector="ListBox.aircraft ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SelectionBrush}" />
+    </Style>
+    <Style Selector="ListBox.aircraft ListBoxItem:selected TextBlock.subheadline">
+        <Setter Property="Foreground" Value="{StaticResource OnSelectionSecondaryBrush}" />
+    </Style>
+
+</Styles>
