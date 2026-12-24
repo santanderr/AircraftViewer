@@ -54,13 +54,16 @@ public sealed class OpenSkyApiClient
     }
 
     /// <summary>
-    /// Fetches (and keeps polling) everything within <paramref name="radiusKm"/>
-    /// of the given point, starting immediately.
+    /// Fetches (and keeps polling) everything within the given bounds, in degrees,
+    /// starting immediately.
     /// </summary>
-    public void SetRadius(double latitude, double longitude, double radiusKm)
+    public void SetArea(double south, double west, double north, double east)
     {
-        _bounds = ForRadius(latitude, longitude, radiusKm);
-        Refresh();
+        _bounds = new Bounds(south, west, north, east);
+
+        // Restart so the new area is fetched now instead of after the current interval.
+        Stop();
+        Start();
     }
 
     private static Bounds ForRadius(double latitude, double longitude, double radiusKm)

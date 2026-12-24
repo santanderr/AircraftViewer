@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
 using AircraftViewer.Common;
 using AircraftViewer.Infrastructure.OpenSky;
@@ -10,16 +9,16 @@ namespace AircraftViewer.Features.AircraftTracking.Services;
 
 /// <summary>
 /// Owns the live set of tracked aircraft. Subscribes to OpenSkyApiClient's raw
-/// JSON stream, parses it, and exposes the current snapshot as an observable
-/// collection for the UI thread to bind to.
+/// JSON stream, parses it, and exposes the current snapshot, which is replaced as
+/// a whole on the UI thread whenever new data arrives.
 /// </summary>
 public sealed class AircraftPositionService
 {
     private readonly OpenSkyApiClient _apiClient;
 
-    public ObservableCollection<Aircraft> Aircraft { get; } = new();
+    public IReadOnlyList<Aircraft> Aircraft { get; private set; } = [];
 
-    /// <summary>Raised on the thread pool whenever a new snapshot has been parsed and applied.</summary>
+    /// <summary>Raised on the UI thread whenever a new snapshot has been parsed and applied.</summary>
     public event Action? AircraftUpdated;
 
     /// <summary>Raised on the UI thread when a fetch starts, succeeds or fails.</summary>
@@ -36,9 +35,9 @@ public sealed class AircraftPositionService
     public void Stop() => _apiClient.Stop();
     public void Refresh() => _apiClient.Refresh();
 
-    /// <summary>Switches tracking to everything within radiusKm of the given point.</summary>
-    public void SetRadius(double latitude, double longitude, double radiusKm) =>
-        _apiClient.SetRadius(latitude, longitude, radiusKm);
+    /// <summary>Switches tracking to everything within the given bounds, in degrees.</summary>
+    public void SetArea(double south, double west, double north, double east) =>
+        _apiClient.SetArea(south, west, north, east);
 
     private void OnStatesReceived(string json)
     {
@@ -57,9 +56,7 @@ public sealed class AircraftPositionService
 
         Dispatcher.UIThread.Post(() =>
         {
-            Aircraft.Clear();
-            foreach (var ac in updated)
-                Aircraft.Add(ac);
+            Aircraft = updated;
             AircraftUpdated?.Invoke();
 
         });

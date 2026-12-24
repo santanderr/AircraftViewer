@@ -25,7 +25,7 @@ public static class MapFactory
         var baseLayer = OpenStreetMap.CreateTileLayer();
         baseLayer.Opacity = TileOpacity; // OSM tiles are bright; dim them for the dark UI.
         map.Layers.Add(baseLayer);
-        map.Layers.Add(AircraftMapLayer.CreateEmpty());
+        map.Layers.Add(new AircraftMapLayer());
 
         // Startup view: Hamburg, roughly the 200 km area the API fetches.
         var center = SphericalMercator.FromLonLat(9.9937, 53.5511).ToMPoint();
