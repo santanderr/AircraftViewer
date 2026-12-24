@@ -5,6 +5,9 @@
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <!-- The version comes from the latest vX.Y.Z git tag (via MinVer).
+             CI creates those tags; never set <Version> by hand. -->
+        <MinVerTagPrefix>v</MinVerTagPrefix>
     </PropertyGroup>
 
     <ItemGroup>
@@ -38,6 +41,7 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.1"/>
         <PackageReference Include="Mapsui.Avalonia" Version="5.0.0"/>
         <PackageReference Include="HarfBuzzSharp" Version="8.3.1.2"/>
+        <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>

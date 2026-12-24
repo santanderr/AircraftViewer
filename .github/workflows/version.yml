@@ -1,0 +1,45 @@
+name: Build and version
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the tags and history
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - run: dotnet build AircraftViewer.sln -c Release
+
+  tag:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag the next version
+        run: |
+          tag=$(scripts/next-version.sh)
+          if [ -z "$tag" ]; then
+            echo "This commit already has a version tag."
+            exit 0
+          fi
+          git tag "$tag"
+          git push origin "$tag"
+          echo "Tagged **$tag**" >> "$GITHUB_STEP_SUMMARY"
