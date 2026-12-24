@@ -114,7 +114,7 @@ public sealed class AircraftMapLayer : BaseLayer
         var scale = resolution <= RegionalResolution
             ? ReferenceScale * ReferenceResolution / resolution
             : RegionalScale * Math.Cbrt(RegionalResolution / resolution);
-        return 1.45 * Math.Clamp(scale, MinScale, MaxScale);
+        return 1.618 * Math.Clamp(scale, MinScale, MaxScale);
     }
 
     /// <summary>Always empty: see the class remarks.</summary>
