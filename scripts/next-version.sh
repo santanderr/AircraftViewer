@@ -11,7 +11,8 @@ fi
 
 last=$(git tag --merged HEAD --sort=-v:refname | grep -m1 -E "$tag_pattern" || true)
 if [[ -z $last ]]; then
-    echo "v0.1.0"
+    # The app showed a hand-written 1.0.1 before tags existed; carry on from it.
+    echo "v1.0.2"
     exit 0
 fi
 
@@ -26,11 +27,6 @@ elif grep -qiE '^feat(\([^)]*\))?:' <<< "$subjects"; then
     bump=minor
 else
     bump=patch
-fi
-
-# Before 1.0.0, a breaking change only bumps the minor version.
-if [[ $bump == major && $major == 0 ]]; then
-    bump=minor
 fi
 
 case $bump in

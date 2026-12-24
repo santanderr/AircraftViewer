@@ -11,8 +11,6 @@ Version numbers are automatic. Every push to `main` that builds gets a new `vX.Y
 
 | Commit message | Bump |
 | --- | --- |
-| `feat: ...` | Minor (0.1.0 to 0.2.0) |
-| `feat!: ...` or a `BREAKING CHANGE:` footer | Major (1.2.0 to 2.0.0), or minor while the version is below 1.0.0 |
-| Anything else | Patch (0.1.0 to 0.1.1) |
-
-To move to 1.0.0, push the tag yourself: `git tag v1.0.0 && git push origin v1.0.0`.
+| `feat: ...` | Minor (1.0.2 to 1.1.0) |
+| `feat!: ...` or a `BREAKING CHANGE:` footer | Major (1.1.0 to 2.0.0) |
+| Anything else | Patch (1.0.2 to 1.0.3) |
