@@ -1,27 +1,32 @@
 ﻿using System;
 using System.Linq;
-using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AircraftViewer.Common;
 using AircraftViewer.Features.AircraftTracking.Services;
 using AircraftViewer.Infrastructure.AircraftData;
 using AircraftViewer.Infrastructure.Mapsui;
 using AircraftViewer.ViewModels;
-using Avalonia.Threading;
+using Mapsui.Extensions;
+using Mapsui.Manipulations;
+using Mapsui.Projections;
 
 namespace AircraftViewer.Features.MapView;
 
 public partial class MapViewModel : ViewModelBase
 {
-    // How far around a double-clicked point aircraft are fetched from OpenSky.
-    // 200 km keeps the bbox under OpenSky's 25 sq° tier, i.e. 1 credit per fetch.
-    private const double FetchRadiusKm = 200;
+    // A double-click loads at least this far around the clicked point. On its own,
+    // 200 km stays under OpenSky's 25 sq° tier, i.e. 1 credit per fetch; a larger
+    // view costs up to 4, which at one fetch per 90 s still fits the 4000 a day
+    // of a standard account.
+    private const double MinFetchRadiusKm = 200;
+    private const double KmPerDegree = 111.32;
+
+    // Web Mercator ends here, and the map with it.
+    private const double MaxLatitude = 85.05;
 
     private readonly AircraftPositionService _positionService;
     private readonly AircraftTypeLookup _typeLookup;
-
-    private string? _selectedIcao;
-    private Timer? _debounceTimer;
+    private readonly AircraftMapLayer _aircraftLayer;
 
     [ObservableProperty]
     private Mapsui.Map _map;
@@ -32,47 +37,43 @@ public partial class MapViewModel : ViewModelBase
         _typeLookup = typeLookup;
 
         _map = MapFactory.Create();
+        _aircraftLayer = _map.Layers.OfType<AircraftMapLayer>().Single();
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
-        _map.Navigator.ViewportChanged += OnViewportChanged;
     }
 
     public Aircraft? FindAircraftByIcao(string icao) =>
         _positionService.Aircraft.FirstOrDefault(a => a.Icao == icao);
 
-    public void LoadAircraftAround(double latitude, double longitude) =>
-        _positionService.SetRadius(latitude, longitude, FetchRadiusKm);
+    public Aircraft? FindAircraftAt(ScreenPosition position) =>
+        _aircraftLayer.FindAt(position, Map.Navigator.Viewport);
 
-    public void SelectAircraft(string icao)
+    /// <summary>
+    /// Loads everything in the current view, and at least
+    /// <see cref="MinFetchRadiusKm"/> around the given point.
+    /// </summary>
+    public void LoadAircraftAround(double latitude, double longitude)
     {
-        _selectedIcao = icao;
-        RebuildLayer();
-    }
+        var deltaLat = MinFetchRadiusKm / KmPerDegree;
+        var deltaLon = MinFetchRadiusKm / (KmPerDegree * Math.Cos(latitude * Math.PI / 180));
 
-    private void OnAircraftUpdated() => RebuildLayer();
+        var (south, north) = (latitude - deltaLat, latitude + deltaLat);
+        var (west, east) = (longitude - deltaLon, longitude + deltaLon);
 
-    private void OnViewportChanged(object? sender, EventArgs e)
-    {
-        // Debounce: zoom/pan fires this continuously during a gesture.
-        // Only rebuild once movement has settled for 150ms, so we don't
-        // rebuild the whole layer dozens of times per second mid-zoom.
-        _debounceTimer?.Dispose();
-        _debounceTimer = new Timer(_ =>
+        if (Map.Navigator.Viewport.ToExtent() is { } view)
         {
-            Dispatcher.UIThread.Post(RebuildLayer);
-        }, null, dueTime: 150, period: Timeout.Infinite);
+            var (viewWest, viewSouth) = SphericalMercator.ToLonLat(view.MinX, view.MinY);
+            var (viewEast, viewNorth) = SphericalMercator.ToLonLat(view.MaxX, view.MaxY);
+            (south, north) = (Math.Min(south, viewSouth), Math.Max(north, viewNorth));
+            (west, east) = (Math.Min(west, viewWest), Math.Max(east, viewEast));
+        }
+
+        _positionService.SetArea(
+            Math.Clamp(south, -MaxLatitude, MaxLatitude), Math.Clamp(west, -180, 180),
+            Math.Clamp(north, -MaxLatitude, MaxLatitude), Math.Clamp(east, -180, 180));
     }
 
-    private void RebuildLayer()
-    {
-        var resolution = Map.Navigator.Viewport.Resolution;
-        var newLayer = AircraftMapLayer.Build(_positionService.Aircraft, _typeLookup, _selectedIcao, resolution);
+    public void SelectAircraft(string icao) => _aircraftLayer.Select(icao);
 
-        var existing = Map.Layers.FindLayer(MapFactory.AircraftLayerName).FirstOrDefault();
-        if (existing is not null)
-            Map.Layers.Remove(existing);
-
-        Map.Layers.Add(newLayer);
-        Map.RefreshData();
-    }
+    private void OnAircraftUpdated() => _aircraftLayer.SetAircraft(_positionService.Aircraft, _typeLookup);
 }

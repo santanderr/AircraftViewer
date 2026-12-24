@@ -21,8 +21,8 @@ public partial class MapView : UserControl
         }
     }
 
-    // Double-click: refetch aircraft around that point (the default area is only
-    // a corner of the world). Single taps and long presses still go to OnMapInfo.
+    // Double-click: load the planes in view (the default area is only a corner of
+    // the world). Single taps and long presses still go to OnMapInfo.
     private void OnMapTapped(object? sender, MapEventArgs e)
     {
         if (e.GestureType != GestureType.DoubleTap) return;
@@ -34,20 +34,12 @@ public partial class MapView : UserControl
 
     private void OnMapInfo(object? sender, MapInfoEventArgs e)
     {
-        if (sender is not MapControl mapControl) return;
-
-        var mapInfo = e.GetMapInfo(mapControl.Map.Layers);
-        var feature = mapInfo?.Feature;
-        if (feature is null) return;
-
-        if (feature["icao"] is not string icao) return;
-
         if (DataContext is not MapViewModel viewModel) return;
 
-        var aircraft = viewModel.FindAircraftByIcao(icao);
+        var aircraft = viewModel.FindAircraftAt(e.ScreenPosition);
         if (aircraft is null) return;
 
-        viewModel.SelectAircraft(icao);
+        viewModel.SelectAircraft(aircraft.Icao);
         WeakReferenceMessenger.Default.Send(new AircraftSelectedMessage(aircraft));
     }
 }
