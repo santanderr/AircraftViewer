@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -32,6 +33,10 @@ public partial class AircraftListViewModel : ViewModelBase, IRecipient<AircraftS
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(HasError), nameof(EmptyTitle), nameof(EmptyHint), nameof(IsEmpty))]
     private FeedStatus _status = FeedStatus.Loading;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TypeDownloadText), nameof(HasTypeError))]
+    private TypeDatabaseStatus _typeStatus = TypeDatabaseStatus.Idle;
+
     public AircraftListViewModel(AircraftPositionService positionService, AircraftTypeLookup typeLookup)
     {
         _positionService = positionService;
@@ -39,6 +44,8 @@ public partial class AircraftListViewModel : ViewModelBase, IRecipient<AircraftS
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
         _positionService.StatusChanged += status => Status = status;
+        _typeLookup.Updated += OnAircraftUpdated;
+        _typeLookup.StatusChanged += status => TypeStatus = status;
         WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
@@ -51,6 +58,12 @@ public partial class AircraftListViewModel : ViewModelBase, IRecipient<AircraftS
         _ when IsSearching => $"{Rows.Count:N0} of {_allRows.Count:N0} aircraft",
         _ => $"{_allRows.Count:N0} aircraft, updated {Status.UpdatedAt:t}",
     };
+
+    public bool HasTypeError => TypeStatus.Error is not null;
+
+    public string TypeDownloadText => TypeStatus.DownloadPercent is { } percent
+        ? $"Downloading aircraft types… {percent}%"
+        : "Downloading aircraft types…";
 
     // An error has its own message, so the list doesn't add a second one.
     public bool IsEmpty => Rows.Count == 0 && !Status.IsLoading && !HasError;
@@ -71,6 +84,9 @@ public partial class AircraftListViewModel : ViewModelBase, IRecipient<AircraftS
 
     [RelayCommand]
     private void Retry() => _positionService.Refresh();
+
+    [RelayCommand]
+    private Task RetryTypes() => _typeLookup.DownloadAsync();
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
 

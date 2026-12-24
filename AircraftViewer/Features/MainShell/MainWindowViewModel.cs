@@ -42,14 +42,18 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _positionService = new AircraftPositionService(apiClient);
 
-        var csvPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AircraftDb", "aircraftDatabase.csv");
-        var typeLookup = AircraftTypeLookup.LoadFromCsv(csvPath);
+        var typeLookup = new AircraftTypeLookup(httpClient,
+            shippedPath: Path.Combine(AppContext.BaseDirectory, "Assets", "AircraftDb", "aircraftDatabase.csv"),
+            downloadedPath: Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+                "AircraftViewer", "aircraftDatabase.csv"));
 
         Map = new MapViewModel(_positionService, typeLookup);
         AircraftList = new AircraftListViewModel(_positionService, typeLookup);
         FlightInfo = new FlightInfoViewModel(new PlanespottersPhotoSource(httpClient), _positionService, typeLookup);
 
         _positionService.Start();
+        _ = typeLookup.LoadAsync();
     }
 
     [RelayCommand]

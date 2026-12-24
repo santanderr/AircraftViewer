@@ -1,155 +1,185 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace AircraftViewer.Infrastructure.AircraftData;
 
 /// <summary>
-/// Looks up an aircraft's ICAO type designator (e.g. "A320", "B738") from its
-/// ICAO24 hex address, using a local snapshot of the OpenSky aircraft
-/// database CSV (icao24 -> typecode). OpenSky's live state-vector API does
-/// not include type info directly, and there is no per-request metadata
-/// endpoint suitable for polling - so this is a bulk lookup built once from
-/// a downloaded CSV snapshot, not a network call per aircraft.
+/// Looks up an aircraft's ICAO type designator (e.g. "A320", "B738") from its ICAO24
+/// address. OpenSky's live API doesn't send the type, so it comes from OpenSky's aircraft
+/// database, a CSV of about 110 MB. The app uses the copy shipped next to it if there is a
+/// complete one. Otherwise it downloads the file once and keeps it in the user's data folder.
 ///
-/// Get a snapshot from:
-///   https://opensky-network.org/data/aircraft
-///   (or the direct sample: https://s3.opensky-network.org/data-samples/metadata/aircraftDatabase.csv)
-///
-/// Expected header (OpenSky's format as of 2026):
-///   icao24,registration,manufacturericao,manufacturername,model,typecode,
-///   serialnumber,linenumber,icaoaircrafttype,operator,operatorcallsign,
-///   operatoricao,operatoriata,owner,testreg,registered,reguntil,status,
-///   built,firstflightdate,seatconfiguration,engines,modes,adsb,acars,
-///   notes,categoryDescription
-///
-/// Only icao24 (col 0) and typecode (col 5) are used here.
+/// Until the types are loaded, every type is unknown. <see cref="Updated"/> says when to look again.
+/// Use this class from the UI thread; its events are raised there too.
 /// </summary>
 public sealed class AircraftTypeLookup
 {
-    private readonly Dictionary<string, string> _icaoToType;
+    // The newest of the monthly files, which OpenSky calls complete, unlike its aircraftDatabase.csv.
+    // Newer ones would be listed at https://opensky-network.org/datasets/#metadata/
+    private const string DatabaseUrl =
+        "https://s3.opensky-network.org/data-samples/metadata/aircraft-database-complete-2025-08.csv";
 
-    private AircraftTypeLookup(Dictionary<string, string> icaoToType)
+    // HttpClient's own timeout ends once the headers have arrived, so a stalled download needs this one.
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly HttpClient _http;
+    private readonly string _shippedPath;
+    private readonly string _downloadedPath;
+
+    private IReadOnlyDictionary<string, string> _types = AircraftDatabaseCsv.Empty.Types;
+
+    public AircraftTypeLookup(HttpClient http, string shippedPath, string downloadedPath)
     {
-        _icaoToType = icaoToType;
+        _http = http;
+        _shippedPath = shippedPath;
+        _downloadedPath = downloadedPath;
     }
 
-    /// <summary>
-    /// Loads the lookup table from a CSV file on disk. Safe to call with a
-    /// missing/invalid path - returns an empty lookup (everything falls back
-    /// to "unknown type") rather than throwing, so a missing DB file never
-    /// takes down the app.
-    /// </summary>
-    public static AircraftTypeLookup LoadFromCsv(string csvPath)
-    {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Raised when types have been loaded.</summary>
+    public event Action? Updated;
 
-        if (!File.Exists(csvPath))
+    public event Action<TypeDatabaseStatus>? StatusChanged;
+
+    public TypeDatabaseStatus Status { get; private set; } = TypeDatabaseStatus.Idle;
+
+    /// <summary>Returns the ICAO type designator for an ICAO24 address, or null if unknown.</summary>
+    public string? GetTypeCode(string icao24) => _types.GetValueOrDefault(icao24.Trim());
+
+    /// <summary>Loads the types, downloading the database if there is no complete copy yet.</summary>
+    public async Task LoadAsync()
+    {
+        var shipped = await Task.Run(() => TryRead(_shippedPath));
+        if (shipped.IsComplete)
         {
-            Console.WriteLine($"[AircraftTypeLookup] CSV not found at {csvPath} - type lookups disabled.");
-            return new AircraftTypeLookup(map);
+            SetTypes(shipped);
+            return;
         }
+
+        // Only a complete download is ever saved here, so it needs no further check.
+        var downloaded = await Task.Run(() => TryRead(_downloadedPath));
+        if (downloaded.Types.Count > 0)
+        {
+            SetTypes(downloaded);
+            return;
+        }
+
+        // Part of the types is better than none while the download runs, or if it fails.
+        if (shipped.Types.Count > 0) SetTypes(shipped);
+        await DownloadAsync();
+    }
+
+    /// <summary>Downloads the database and loads the types from it. Does nothing if that is already running.</summary>
+    public async Task DownloadAsync()
+    {
+        if (Status.IsDownloading) return;
+        SetStatus(TypeDatabaseStatus.Downloading(null));
+
+        // Reports arrive on the UI thread, possibly after the download has ended.
+        var progress = new Progress<int>(percent =>
+        {
+            if (Status.IsDownloading) SetStatus(TypeDatabaseStatus.Downloading(percent));
+        });
 
         try
         {
-            using var reader = new StreamReader(csvPath);
-
-            var header = reader.ReadLine();
-            if (header is null)
-                return new AircraftTypeLookup(map);
-
-            var columns = SplitCsvLine(header);
-            var icaoIdx = Array.IndexOf(columns, "icao24");
-            var typeIdx = Array.IndexOf(columns, "typecode");
-
-            if (icaoIdx < 0 || typeIdx < 0)
-            {
-                Console.WriteLine("[AircraftTypeLookup] CSV header missing icao24/typecode columns.");
-                return new AircraftTypeLookup(map);
-            }
-
-            int loaded = 0;
-            string? line;
-            while ((line = reader.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-
-                var fields = SplitCsvLine(line);
-                if (fields.Length <= Math.Max(icaoIdx, typeIdx)) continue;
-
-                var icao = fields[icaoIdx].Trim().ToLowerInvariant();
-                var type = fields[typeIdx].Trim().ToUpperInvariant();
-
-                if (icao.Length == 0 || type.Length == 0) continue;
-
-                map[icao] = type;
-                loaded++;
-            }
-
-            Console.WriteLine($"[AircraftTypeLookup] Loaded {loaded} icao24->type mappings from {csvPath}");
+            SetTypes(await Task.Run(() => DownloadToFileAsync(progress)));
+            SetStatus(TypeDatabaseStatus.Idle);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[AircraftTypeLookup] Failed to load {csvPath}: {ex.Message}");
+            Console.WriteLine($"[AircraftTypeLookup] Download failed: {ex.Message}");
+            var effect = _types.Count > 0 ? "Some aircraft types are missing" : "Aircraft types are unknown";
+            SetStatus(TypeDatabaseStatus.Failed(
+                $"{effect} because the aircraft database couldn't be downloaded. Check your internet connection, then try again."));
         }
-
-        return new AircraftTypeLookup(map);
     }
 
-    /// <summary>Returns the ICAO type designator for a given icao24 hex, or null if unknown.</summary>
-    public string? GetTypeCode(string icao24)
+    private void SetTypes(AircraftDatabaseCsv database)
     {
-        if (string.IsNullOrWhiteSpace(icao24)) return null;
-        return _icaoToType.TryGetValue(icao24.Trim(), out var type) ? type : null;
+        _types = database.Types;
+        Console.WriteLine($"[AircraftTypeLookup] Loaded the types of {_types.Count} aircraft");
+        Updated?.Invoke();
     }
 
-    // Minimal CSV splitter that handles quoted fields (OpenSky's export
-    // quotes every field, including empty ones, and some contain commas
-    // inside quotes, e.g. operator names).
-    private static string[] SplitCsvLine(string line)
+    private void SetStatus(TypeDatabaseStatus status)
     {
-        var fields = new List<string>();
-        var current = new System.Text.StringBuilder();
-        bool inQuotes = false;
+        Status = status;
+        StatusChanged?.Invoke(status);
+    }
 
-        for (int i = 0; i < line.Length; i++)
+    private async Task<AircraftDatabaseCsv> DownloadToFileAsync(IProgress<int> progress)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_downloadedPath)!);
+
+        // Its own name, so that two running copies of the app don't write to the same file.
+        var partialPath = $"{_downloadedPath}.{Guid.NewGuid():N}.part";
+        try
         {
-            char c = line[i];
+            var isSizeChecked = await FetchAsync(partialPath, progress);
 
-            if (inQuotes)
-            {
-                if (c == '"')
-                {
-                    if (i + 1 < line.Length && line[i + 1] == '"')
-                    {
-                        current.Append('"');
-                        i++;
-                    }
-                    else
-                    {
-                        inQuotes = false;
-                    }
-                }
-                else
-                {
-                    current.Append(c);
-                }
-            }
-            else
-            {
-                if (c == '"')
-                    inQuotes = true;
-                else if (c == ',')
-                {
-                    fields.Add(current.ToString());
-                    current.Clear();
-                }
-                else
-                    current.Append(c);
-            }
+            var database = AircraftDatabaseCsv.Read(partialPath);
+            if (database.Types.Count == 0)
+                throw new InvalidDataException("The server didn't send an aircraft database.");
+            if (!isSizeChecked && !database.IsComplete)
+                throw new InvalidDataException("The download was cut off.");
+
+            File.Move(partialPath, _downloadedPath, overwrite: true);
+            return database;
         }
-        fields.Add(current.ToString());
-        return fields.ToArray();
+        finally
+        {
+            File.Delete(partialPath);
+        }
+    }
+
+    /// <returns>True if the server sent the file's size. HttpClient then fails if the download is cut off.</returns>
+    private async Task<bool> FetchAsync(string path, IProgress<int> progress)
+    {
+        using var stall = new CancellationTokenSource();
+
+        using var response = await _http.GetAsync(DatabaseUrl, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        var size = response.Content.Headers.ContentLength;
+
+        await using var source = await response.Content.ReadAsStreamAsync();
+        await using var target = File.Create(path);
+
+        var buffer = new byte[81920];
+        long received = 0;
+        var lastPercent = -1;
+
+        while (true)
+        {
+            stall.CancelAfter(StallTimeout);
+            var count = await source.ReadAsync(buffer, stall.Token);
+            if (count == 0) return size is not null;
+
+            await target.WriteAsync(buffer.AsMemory(0, count));
+            received += count;
+
+            if (size is not > 0) continue;
+            var percent = (int)(received * 100 / size.Value);
+            if (percent == lastPercent) continue;
+
+            progress.Report(percent);
+            lastPercent = percent;
+        }
+    }
+
+    private static AircraftDatabaseCsv TryRead(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? AircraftDatabaseCsv.Read(path) : AircraftDatabaseCsv.Empty;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"[AircraftTypeLookup] Can't read {path}: {ex.Message}");
+            return AircraftDatabaseCsv.Empty;
+        }
     }
 }

@@ -1,19 +1,11 @@
-This folder needs one file: aircraftDatabase.csv
+You don't need to get aircraftDatabase.csv yourself: the app downloads it on first start
+and keeps it in your user data folder (on Windows: %LOCALAPPDATA%\AircraftViewer).
 
-Download it from:
-  https://s3.opensky-network.org/data-samples/metadata/aircraftDatabase.csv
+To build the app with its own copy instead, download the file from
+  https://s3.opensky-network.org/data-samples/metadata/aircraft-database-complete-2025-08.csv
 
-or via the download page (may require registration for the full/latest dataset):
-  https://opensky-network.org/data/aircraft
-
-Save it as:
+and save it as
   Assets/AircraftDb/aircraftDatabase.csv
 
-It's ~100+ MB uncompressed for the full dataset - fine to ship as a build
-asset, but consider .gitignore-ing it and documenting the download step
-for contributors instead of committing it to source control.
-
-AircraftTypeLookup.LoadFromCsv() reads only the "icao24" and "typecode"
-columns and is tolerant of a missing file (it just disables type lookups
-and everyone gets the "Unidentified" icon) - so the app still runs fine
-without this file, just without per-type icons.
+The full file is about 110 MB. If yours is much smaller, its download was cut off; the app
+notices that and downloads the file itself. The file is in .gitignore because of its size.
