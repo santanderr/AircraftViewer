@@ -34,8 +34,11 @@ public sealed class AircraftMapLayer : BaseLayer
     // Planes are clickable within this many pixels even when their icon is tiny.
     private const double MinHitRadius = 12;
 
-    // Most silhouettes fill about half of the 302 px wide SVG canvas.
-    private const double IconBodyRadius = 302 / 4.0;
+    /// <summary>Width of the square the icon SVGs are drawn on, at scale 1.</summary>
+    public const float IconCanvasSize = 302;
+
+    // Most silhouettes fill about half of that.
+    private const double IconBodyRadius = IconCanvasSize / 4;
 
     private static readonly TimeSpan IconRefreshInterval = TimeSpan.FromMilliseconds(100);
 

@@ -1,9 +1,7 @@
 ﻿using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Messaging;
 using AircraftViewer.Common.Messages;
-using AircraftViewer.Infrastructure.Mapsui;
 using Mapsui;
-using Mapsui.Extensions;
 using Mapsui.Manipulations;
 using Mapsui.Projections;
 using Mapsui.UI.Avalonia;
@@ -41,7 +39,6 @@ public partial class MapView : UserControl
         var aircraft = viewModel.FindAircraftAt(e.ScreenPosition);
         if (aircraft is null) return;
 
-        viewModel.SelectAircraft(aircraft.Icao);
         WeakReferenceMessenger.Default.Send(new AircraftSelectedMessage(aircraft));
     }
 }

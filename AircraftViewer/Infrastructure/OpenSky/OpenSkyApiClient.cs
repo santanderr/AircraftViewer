@@ -60,10 +60,7 @@ public sealed class OpenSkyApiClient
     public void SetArea(double south, double west, double north, double east)
     {
         _bounds = new Bounds(south, west, north, east);
-
-        // Restart so the new area is fetched now instead of after the current interval.
-        Stop();
-        Start();
+        Refresh();
     }
 
     private static Bounds ForRadius(double latitude, double longitude, double radiusKm)

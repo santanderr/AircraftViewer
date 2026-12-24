@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Mapsui.Extensions;
+using Mapsui.Manipulations;
 using Mapsui.Projections;
 using AircraftViewer.Common;
 using AircraftViewer.Common.Messages;
@@ -12,9 +13,6 @@ using AircraftViewer.Features.MainShell;
 using AircraftViewer.Infrastructure.AircraftData;
 using AircraftViewer.Infrastructure.Mapsui;
 using AircraftViewer.ViewModels;
-using Mapsui.Extensions;
-using Mapsui.Manipulations;
-using Mapsui.Projections;
 
 namespace AircraftViewer.Features.MapView;
 
@@ -41,6 +39,8 @@ public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMe
     private readonly AircraftTypeLookup _typeLookup;
     private readonly AircraftMapLayer _aircraftLayer;
 
+    private string? _selectedIcao;
+
     [ObservableProperty]
     private Mapsui.Map _map;
 
@@ -53,6 +53,8 @@ public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMe
         _aircraftLayer = _map.Layers.OfType<AircraftMapLayer>().Single();
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
+
+        WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
     public Aircraft? FindAircraftByIcao(string icao) =>
@@ -86,7 +88,64 @@ public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMe
             Math.Clamp(north, -MaxLatitude, MaxLatitude), Math.Clamp(east, -180, 180));
     }
 
-    public void SelectAircraft(string icao) => _aircraftLayer.Select(icao);
+    public void Receive(AircraftSelectedMessage message)
+    {
+        SelectAircraft(message.Value?.Icao);
+        if (message.Value is { } aircraft) BringIntoView(aircraft);
+    }
 
-    private void OnAircraftUpdated() => _aircraftLayer.SetAircraft(_positionService.Aircraft, _typeLookup);
+    [RelayCommand]
+    private void ZoomIn() => Map.Navigator.ZoomIn(AnimationMs);
+
+    [RelayCommand]
+    private void ZoomOut() => Map.Navigator.ZoomOut(AnimationMs);
+
+    /// <summary>Same as double-clicking the middle of the map.</summary>
+    [RelayCommand]
+    private void LoadThisArea()
+    {
+        var viewport = Map.Navigator.Viewport;
+        var (longitude, latitude) = SphericalMercator.ToLonLat(viewport.CenterX, viewport.CenterY);
+        LoadAircraftAround(latitude, longitude);
+    }
+
+    private void SelectAircraft(string? icao)
+    {
+        _selectedIcao = icao;
+        _aircraftLayer.Select(icao);
+        UpdateSelectionRing();
+    }
+
+    private void OnAircraftUpdated()
+    {
+        _aircraftLayer.SetAircraft(_positionService.Aircraft, _typeLookup);
+        UpdateSelectionRing();
+    }
+
+    private void UpdateSelectionRing()
+    {
+        var selected = _selectedIcao is null ? null : FindAircraftByIcao(_selectedIcao);
+        SelectionRingLayer.Update(Map, selected);
+    }
+
+    // The sidebar and the flight card cover the map's edges. If the aircraft would sit
+    // under one of them, move it to the middle of the uncovered part; otherwise leave
+    // the map where it is.
+    private void BringIntoView(Aircraft aircraft)
+    {
+        var viewport = Map.Navigator.Viewport;
+        var position = SphericalMercator.FromLonLat(aircraft.Longitude, aircraft.Latitude).ToMPoint();
+        var screen = viewport.WorldToScreen(position);
+
+        // The window closes the sidebar when it is narrow.
+        var left = viewport.Width < MainWindow.CompactWidth ? 0 : CoveredLeft;
+        var right = viewport.Width - CoveredRight;
+
+        var isClear = screen.X > left && screen.X < right
+                      && screen.Y > CoveredTop && screen.Y < viewport.Height - CoveredTop;
+        if (isClear) return;
+
+        var offset = (viewport.Width / 2 - (left + right) / 2) * viewport.Resolution;
+        Map.Navigator.CenterOn(position.X + offset, position.Y, AnimationMs);
+    }
 }
