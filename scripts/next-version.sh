@@ -10,8 +10,9 @@ if git tag --points-at HEAD | grep -qE "$tag_pattern"; then
 fi
 
 last=$(git tag --merged HEAD --sort=-v:refname | grep -m1 -E "$tag_pattern" || true)
-if [[ -z $last ]]; then
+if [[ -z $last || $last == v0.* ]]; then
     # The app showed a hand-written 1.0.1 before tags existed; carry on from it.
+    # v0.1.0 was tagged before that was noticed.
     echo "v1.0.2"
     exit 0
 fi
