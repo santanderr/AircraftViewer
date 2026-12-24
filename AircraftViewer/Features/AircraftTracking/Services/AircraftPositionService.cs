@@ -22,14 +22,19 @@ public sealed class AircraftPositionService
     /// <summary>Raised on the thread pool whenever a new snapshot has been parsed and applied.</summary>
     public event Action? AircraftUpdated;
 
+    /// <summary>Raised on the UI thread when a fetch starts, succeeds or fails.</summary>
+    public event Action<FeedStatus>? StatusChanged;
+
     public AircraftPositionService(OpenSkyApiClient apiClient)
     {
         _apiClient = apiClient;
         _apiClient.StatesReceived += OnStatesReceived;
+        _apiClient.StatusChanged += status => Dispatcher.UIThread.Post(() => StatusChanged?.Invoke(status));
     }
 
     public void Start() => _apiClient.Start();
     public void Stop() => _apiClient.Stop();
+    public void Refresh() => _apiClient.Refresh();
 
     /// <summary>Switches tracking to everything within radiusKm of the given point.</summary>
     public void SetRadius(double latitude, double longitude, double radiusKm) =>
@@ -38,9 +43,9 @@ public sealed class AircraftPositionService
     private void OnStatesReceived(string json)
     {
         var root = JsonNode.Parse(json);
-        var states = root?["states"]?.AsArray();
-        if (states is null)
-            return;
+        // OpenSky sends "states": null for an area without aircraft. That is an
+        // empty list, not a missing one: the previous area's aircraft must go.
+        var states = root?["states"]?.AsArray() ?? [];
 
         var updated = new List<Aircraft>();
         foreach (var state in states)
