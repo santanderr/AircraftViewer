@@ -46,6 +46,7 @@ public partial class FlightInfoViewModel : ViewModelBase, IRecipient<AircraftSel
         _typeLookup = typeLookup;
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
+        _typeLookup.Updated += () => OnPropertyChanged(nameof(Type));
         WeakReferenceMessenger.Default.RegisterAll(this);
     }
 

@@ -53,6 +53,7 @@ public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMe
         _aircraftLayer = _map.Layers.OfType<AircraftMapLayer>().Single();
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
+        _typeLookup.Updated += OnAircraftUpdated; // the icons depend on the type
 
         WeakReferenceMessenger.Default.RegisterAll(this);
     }

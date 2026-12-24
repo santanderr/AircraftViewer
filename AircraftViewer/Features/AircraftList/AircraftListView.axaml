@@ -7,7 +7,7 @@
              x:Class="AircraftViewer.Features.AircraftList.AircraftListView"
              x:DataType="vm:AircraftListViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
         <TextBox x:Name="SearchBox" Grid.Row="0" Classes="search"
                  Margin="12,0"
@@ -61,6 +61,25 @@
         <StackPanel Grid.Row="3" Margin="24,40,24,0" Spacing="4" IsVisible="{Binding IsEmpty}">
             <TextBlock Classes="headline" Text="{Binding EmptyTitle}" TextWrapping="Wrap" TextAlignment="Center" />
             <TextBlock Classes="subheadline" Text="{Binding EmptyHint}" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+
+        <!-- The aircraft database, where the types come from. Shown only while there is something to say. -->
+        <StackPanel Grid.Row="4" Margin="16,12" Spacing="6" IsVisible="{Binding TypeStatus.IsDownloading}">
+            <TextBlock Classes="subheadline numeric" Text="{Binding TypeDownloadText}" />
+            <ProgressBar Value="{Binding TypeStatus.DownloadPercent, FallbackValue=0, TargetNullValue=0}"
+                         IsIndeterminate="{Binding TypeStatus.DownloadPercent, Converter={x:Static ObjectConverters.IsNull}}"
+                         Height="2" MinHeight="2" MinWidth="0"
+                         AutomationProperties.Name="Download of aircraft types" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="4" Margin="16,12" Spacing="10" IsVisible="{Binding HasTypeError}">
+            <Grid ColumnDefinitions="Auto,*">
+                <Path Classes="icon" Data="{StaticResource WarningIcon}" Stroke="{StaticResource WarningBrush}"
+                      VerticalAlignment="Top" Margin="0,1,8,0" />
+                <TextBlock Grid.Column="1" Text="{Binding TypeStatus.Error}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+            <Button Classes="filled" Content="Try again" Command="{Binding RetryTypesCommand}" />
         </StackPanel>
 
     </Grid>
