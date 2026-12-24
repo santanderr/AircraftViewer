@@ -26,7 +26,6 @@ internal sealed class AircraftLayerRenderer
     // Icon canvas width in device pixels. The next size up is used and scaled
     // down by at most half, which keeps icons sharp at every zoom level.
     private static readonly int[] CellSizes = [32, 64, 128, 256];
-    private const float IconCanvasSize = 302;
 
     private static readonly ConditionalWeakTable<AircraftMapLayer, AircraftLayerRenderer> Renderers = new();
 
@@ -51,7 +50,7 @@ internal sealed class AircraftLayerRenderer
         if (snapshot.Planes.Length == 0) return;
 
         var scale = (float)AircraftMapLayer.GetIconScale(viewport.Resolution);
-        var iconPixels = IconCanvasSize * scale * canvas.TotalMatrix.ScaleX;
+        var iconPixels = AircraftMapLayer.IconCanvasSize * scale * canvas.TotalMatrix.ScaleX;
 
         // Zoomed in this far there are few planes on screen, but an atlas would be huge.
         var atlas = iconPixels <= CellSizes[^1] ? GetAtlas(snapshot, iconPixels) : null;
@@ -63,7 +62,7 @@ internal sealed class AircraftLayerRenderer
             _colors = new SKColor[snapshot.Planes.Length];
         }
 
-        var margin = IconCanvasSize * scale;
+        var margin = AircraftMapLayer.IconCanvasSize * scale;
         var count = 0;
         AircraftMapLayer.Plane? selected = null;
 

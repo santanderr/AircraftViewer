@@ -1,18 +1,22 @@
 ﻿using System;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
-using AircraftViewer.Common;
-using AircraftViewer.Features.AircraftTracking.Services;
-using AircraftViewer.Infrastructure.AircraftData;
-using AircraftViewer.Infrastructure.Mapsui;
-using AircraftViewer.ViewModels;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Mapsui.Extensions;
 using Mapsui.Manipulations;
 using Mapsui.Projections;
+using AircraftViewer.Common;
+using AircraftViewer.Common.Messages;
+using AircraftViewer.Features.AircraftTracking.Services;
+using AircraftViewer.Features.MainShell;
+using AircraftViewer.Infrastructure.AircraftData;
+using AircraftViewer.Infrastructure.Mapsui;
+using AircraftViewer.ViewModels;
 
 namespace AircraftViewer.Features.MapView;
 
-public partial class MapViewModel : ViewModelBase
+public partial class MapViewModel : ViewModelBase, IRecipient<AircraftSelectedMessage>
 {
     // A double-click loads at least this far around the clicked point. On its own,
     // 200 km stays under OpenSky's 25 sq° tier, i.e. 1 credit per fetch; a larger
@@ -24,9 +28,18 @@ public partial class MapViewModel : ViewModelBase
     // Web Mercator ends here, and the map with it.
     private const double MaxLatitude = 85.05;
 
+    private const long AnimationMs = 200;
+
+    // Map area behind the sidebar, the flight card and the top row of buttons.
+    private const double CoveredLeft = 320;
+    private const double CoveredRight = 360;
+    private const double CoveredTop = 72;
+
     private readonly AircraftPositionService _positionService;
     private readonly AircraftTypeLookup _typeLookup;
     private readonly AircraftMapLayer _aircraftLayer;
+
+    private string? _selectedIcao;
 
     [ObservableProperty]
     private Mapsui.Map _map;
@@ -40,6 +53,8 @@ public partial class MapViewModel : ViewModelBase
         _aircraftLayer = _map.Layers.OfType<AircraftMapLayer>().Single();
 
         _positionService.AircraftUpdated += OnAircraftUpdated;
+
+        WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
     public Aircraft? FindAircraftByIcao(string icao) =>
@@ -73,7 +88,64 @@ public partial class MapViewModel : ViewModelBase
             Math.Clamp(north, -MaxLatitude, MaxLatitude), Math.Clamp(east, -180, 180));
     }
 
-    public void SelectAircraft(string icao) => _aircraftLayer.Select(icao);
+    public void Receive(AircraftSelectedMessage message)
+    {
+        SelectAircraft(message.Value?.Icao);
+        if (message.Value is { } aircraft) BringIntoView(aircraft);
+    }
 
-    private void OnAircraftUpdated() => _aircraftLayer.SetAircraft(_positionService.Aircraft, _typeLookup);
+    [RelayCommand]
+    private void ZoomIn() => Map.Navigator.ZoomIn(AnimationMs);
+
+    [RelayCommand]
+    private void ZoomOut() => Map.Navigator.ZoomOut(AnimationMs);
+
+    /// <summary>Same as double-clicking the middle of the map.</summary>
+    [RelayCommand]
+    private void LoadThisArea()
+    {
+        var viewport = Map.Navigator.Viewport;
+        var (longitude, latitude) = SphericalMercator.ToLonLat(viewport.CenterX, viewport.CenterY);
+        LoadAircraftAround(latitude, longitude);
+    }
+
+    private void SelectAircraft(string? icao)
+    {
+        _selectedIcao = icao;
+        _aircraftLayer.Select(icao);
+        UpdateSelectionRing();
+    }
+
+    private void OnAircraftUpdated()
+    {
+        _aircraftLayer.SetAircraft(_positionService.Aircraft, _typeLookup);
+        UpdateSelectionRing();
+    }
+
+    private void UpdateSelectionRing()
+    {
+        var selected = _selectedIcao is null ? null : FindAircraftByIcao(_selectedIcao);
+        SelectionRingLayer.Update(Map, selected);
+    }
+
+    // The sidebar and the flight card cover the map's edges. If the aircraft would sit
+    // under one of them, move it to the middle of the uncovered part; otherwise leave
+    // the map where it is.
+    private void BringIntoView(Aircraft aircraft)
+    {
+        var viewport = Map.Navigator.Viewport;
+        var position = SphericalMercator.FromLonLat(aircraft.Longitude, aircraft.Latitude).ToMPoint();
+        var screen = viewport.WorldToScreen(position);
+
+        // The window closes the sidebar when it is narrow.
+        var left = viewport.Width < MainWindow.CompactWidth ? 0 : CoveredLeft;
+        var right = viewport.Width - CoveredRight;
+
+        var isClear = screen.X > left && screen.X < right
+                      && screen.Y > CoveredTop && screen.Y < viewport.Height - CoveredTop;
+        if (isClear) return;
+
+        var offset = (viewport.Width / 2 - (left + right) / 2) * viewport.Resolution;
+        Map.Navigator.CenterOn(position.X + offset, position.Y, AnimationMs);
+    }
 }

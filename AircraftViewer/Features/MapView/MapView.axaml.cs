@@ -39,7 +39,6 @@ public partial class MapView : UserControl
         var aircraft = viewModel.FindAircraftAt(e.ScreenPosition);
         if (aircraft is null) return;
 
-        viewModel.SelectAircraft(aircraft.Icao);
         WeakReferenceMessenger.Default.Send(new AircraftSelectedMessage(aircraft));
     }
 }
